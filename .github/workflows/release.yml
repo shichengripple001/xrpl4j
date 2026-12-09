@@ -8,11 +8,6 @@ on:
         description: "Release branch to publish (e.g., release/7.0.0). Its pom version must be a non-SNAPSHOT version."
         required: true
         type: string
-      skip_clio_tests:
-        description: "FORK TESTING ONLY - skip the Testnet Clio job (never in the XRPLF PR)"
-        required: false
-        type: boolean
-        default: false
       skip_ci_tests:
         description: "FORK TESTING ONLY - skip the whole CI test suite (never in the XRPLF PR)"
         required: false
@@ -111,10 +106,6 @@ jobs:
     uses: ./.github/workflows/workflow.yml
     with:
       git_ref: ${{ needs.input-validate.outputs.release_sha }}
-      skip_codecov: true
-      # Beta/rc releases skip live-network and non-Linux jobs, like xrpl-py/xrpl.js skip network tests for pre-releases
-      skip_network_tests: ${{ needs.input-validate.outputs.is_stable_release != 'true' }}
-      skip_clio_tests: ${{ inputs.skip_clio_tests }}
     secrets: inherit
 
   pre-release:
