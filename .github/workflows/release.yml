@@ -8,6 +8,11 @@ on:
         description: "Release branch to publish (e.g., release/7.0.0). Its pom version must be a non-SNAPSHOT version."
         required: true
         type: string
+      skip_ci_tests:
+        description: "FORK TESTING ONLY - skip the whole CI test suite (never in the XRPLF PR)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -97,6 +102,7 @@ jobs:
   ci-tests:
     name: CI build and tests (${{ needs.input-validate.outputs.package_version }}, ${{ needs.input-validate.outputs.is_stable_release == 'true' && 'official' || 'beta' }})
     needs: input-validate
+    if: ${{ !inputs.skip_ci_tests }}
     uses: ./.github/workflows/workflow.yml
     with:
       git_ref: ${{ needs.input-validate.outputs.release_sha }}
@@ -124,7 +130,7 @@ jobs:
     if: >-
       ${{ !cancelled()
           && needs.input-validate.result == 'success'
-          && needs.ci-tests.result == 'success'
+          && (needs.ci-tests.result == 'success' || needs.ci-tests.result == 'skipped')
           && (needs.network-tests.result == 'success' || needs.network-tests.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
@@ -405,7 +411,7 @@ jobs:
           curl -sS -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer $SLACK_TOKEN" \
             -H "Content-Type: application/json; charset=utf-8" \
-            -d "$(jq -n --arg channel "#xrpl4j" --arg text "$MSG" '{channel:$channel, text:$text}')" \
+            -d "$(jq -n --arg channel "#test-alert" --arg text "$MSG" '{channel:$channel, text:$text}')" \
             | jq -er '.ok' >/dev/null
 
   first_review:
@@ -443,7 +449,7 @@ jobs:
           curl -sS -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer $SLACK_TOKEN" \
             -H "Content-Type: application/json; charset=utf-8" \
-            -d "$(jq -n --arg channel "#ripplex-security" --arg text "$MSG" '{channel:$channel, text:$text}')" \
+            -d "$(jq -n --arg channel "#test-alert" --arg text "$MSG" '{channel:$channel, text:$text}')" \
             | jq -er '.ok' >/dev/null
 
   publish-to-maven-central:
@@ -699,7 +705,7 @@ jobs:
           curl -sS -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer $SLACK_TOKEN" \
             -H "Content-Type: application/json; charset=utf-8" \
-            -d "$(jq -n --arg channel "#xrpl4j" --arg text "$MSG" '{channel:$channel, text:$text}')" \
+            -d "$(jq -n --arg channel "#test-alert" --arg text "$MSG" '{channel:$channel, text:$text}')" \
             | jq -er '.ok' >/dev/null
 
   # Same approach as xrpl.js: one job that posts to Slack, naming the job(s) that failed, when any stage of the release fails.
@@ -754,7 +760,7 @@ jobs:
             -H "Authorization: Bearer $SLACK_TOKEN" \
             -H "Content-Type: application/json" \
             -d "$(jq -n \
-                  --arg channel '#xrpl4j' \
+                  --arg channel '#test-alert' \
                   --arg text "${MESSAGE}" \
                   '{channel: $channel, text: $text}')" \
             | jq -er '.ok' >/dev/null
