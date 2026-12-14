@@ -13,7 +13,8 @@ You commit the release version on a release branch, then start the workflow agai
 1. **Validate**: reads the version from the root `pom.xml` of the release branch and stops the run if it is wrong
    (see [Version rules](#version-rules)).
 2. **CI tests**: runs the full CI suite on the release branch, for every release type. Tests for a network that is not
-   available must be disabled in the source of the release branch.
+   available must be disabled in the source of the release branch. A stable release also runs the live-network tests
+   (Devnet, Testnet and Clio; `network-its.yml`), which otherwise run only on a schedule. A pre-release skips them.
 3. **Build, SBOM and scan**: builds the jars once, attests their build provenance, generates a CycloneDX SBOM and scans
    it for CRITICAL/HIGH vulnerabilities. A GitHub issue labelled `security` is opened if any are found.
 4. **Reviews**: a dev-team approval (`first-review` environment). A stable release then also asks the security team

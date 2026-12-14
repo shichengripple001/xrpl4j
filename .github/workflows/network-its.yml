@@ -11,6 +11,13 @@ on:
     - cron: '0 7 */4 * *'
   # Adds a "Run workflow" button on the Actions tab, to run against any branch on demand.
   workflow_dispatch:
+  # Reusable by the release pipeline (.github/workflows/release.yml), which passes the release commit.
+  workflow_call:
+    inputs:
+      git_ref:
+        description: "Git ref to build (defaults to the triggering ref)"
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -24,13 +31,16 @@ jobs:
     steps:
       # Checks-out the repository under $GITHUB_WORKSPACE
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.git_ref }}
       # Set up Java 8
       - name: Set up JDK 8
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '8'
-          cache: 'maven'
+          # No Maven cache when building a release commit, so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Build
         run: mvn clean install -Dmaven.javadoc.skip=true -DuseDevnet
 
@@ -39,13 +49,16 @@ jobs:
     steps:
       # Checks-out the repository under $GITHUB_WORKSPACE
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.git_ref }}
       # Set up Java 8
       - name: Set up JDK 8
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '8'
-          cache: 'maven'
+          # No Maven cache when building a release commit, so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Build
         run: mvn clean install -Dmaven.javadoc.skip=true -DuseTestnet
 
@@ -54,13 +67,16 @@ jobs:
     steps:
       # Checks-out the repository under $GITHUB_WORKSPACE
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.git_ref }}
       # Set up Java 26; required for Clio's TLS certificates to be honored by ITs
       - name: Set up JDK 26
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '26'
-          cache: 'maven'
+          # No Maven cache when building a release commit, so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Build
         # -DuseClioTestnet routes the main IT suite (via AbstractIT) to the Clio testnet node.
         # -DuseClioMainnet is independent: it routes mainnet-specific tests (AccountTransactionsIT,
@@ -93,12 +109,15 @@ jobs:
     steps:
       # Checks-out the repository under $GITHUB_WORKSPACE
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.git_ref }}
       - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: ${{ matrix.java }}
-          cache: 'maven'
+          # No Maven cache when building a release commit, so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Build and run unit tests
         run: mvn clean install -DskipITs -Dmaven.javadoc.skip=true
       - name: Run Confidential MPT ITs

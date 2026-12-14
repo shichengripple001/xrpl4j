@@ -85,7 +85,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '8'
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Log in to private registry
         uses: ./.github/actions/xrpld-login
         with:
@@ -129,7 +130,8 @@ jobs:
         with:
           distribution: 'semeru'
           java-version: '8'
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Log in to private registry
         uses: ./.github/actions/xrpld-login
         with:
@@ -155,7 +157,8 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '8'
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Log in to private registry
         uses: ./.github/actions/xrpld-login
         with:
@@ -185,7 +188,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: ${{ matrix.java }}
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Log in to private registry
         uses: ./.github/actions/xrpld-login
         with:
@@ -210,7 +214,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 21
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Log in to private registry
         uses: ./.github/actions/xrpld-login
         with:
@@ -237,7 +242,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       # Set up Android
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -311,7 +317,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: ${{ matrix.java }}
-          cache: 'maven'
+          # No Maven cache when building a release commit (git_ref), so it cannot read or write the cache shared with main
+          cache: ${{ inputs.git_ref == '' && 'maven' || '' }}
       - name: Set up QEMU for amd64 emulation
         if: matrix.setup_qemu
         uses: docker/setup-qemu-action@v3

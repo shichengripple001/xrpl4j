@@ -102,10 +102,30 @@ jobs:
       git_ref: ${{ needs.input-validate.outputs.release_sha }}
     secrets: inherit
 
+  # The live-network ITs (Devnet, Testnet, Clio) no longer run in workflow.yml; they run on a schedule (network-its.yml).
+  # A stable release must still pass them. Remove the `if` line to gate pre-releases as well.
+  network-tests:
+    name: Live-network integration tests (${{ needs.input-validate.outputs.package_version }})
+    needs: input-validate
+    if: ${{ needs.input-validate.outputs.is_stable_release == 'true' }}
+    uses: ./.github/workflows/network-its.yml
+    # network-its.yml has a report_failure job that asks for these; GitHub rejects the call unless the caller grants them,
+    # even though that job never runs for a release.
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    with:
+      git_ref: ${{ needs.input-validate.outputs.release_sha }}
+
   pre-release:
     name: Build, SBOM and vulnerability scan (${{ needs.input-validate.outputs.package_version }}, ${{ needs.input-validate.outputs.is_stable_release == 'true' && 'official' || 'beta' }})
-    needs: [input-validate, ci-tests]
-    if: ${{ !cancelled() && needs.input-validate.result == 'success' && needs.ci-tests.result == 'success' }}
+    needs: [input-validate, ci-tests, network-tests]
+    if: >-
+      ${{ !cancelled()
+          && needs.input-validate.result == 'success'
+          && needs.ci-tests.result == 'success'
+          && (needs.network-tests.result == 'success' || needs.network-tests.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -690,6 +710,7 @@ jobs:
       [
         input-validate,
         ci-tests,
+        network-tests,
         pre-release,
         ask_for_dev_team_review,
         first_review,
@@ -701,6 +722,7 @@ jobs:
       ${{ always() && (
         needs.input-validate.result == 'failure' ||
         needs.ci-tests.result == 'failure' ||
+        needs.network-tests.result == 'failure' ||
         needs.pre-release.result == 'failure' ||
         needs.ask_for_dev_team_review.result == 'failure' ||
         needs.first_review.result == 'failure' ||
